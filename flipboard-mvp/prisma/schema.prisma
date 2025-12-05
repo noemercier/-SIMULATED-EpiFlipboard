@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  name      String?
+  magazines Magazine[]
+  posts     Post[]
+  comments  Comment[]
+  likes     Like[]
+  saves     Save[]
+  follows   Follow[]   // Magazines this user follows
+}
+
+model Magazine {
+  id        String    @id @default(cuid())
+  title     String
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  articles  Article[]
+  posts     Post[]
+  followers Follow[]  // Users following this magazine
+  viewCount Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Article {
+  id        String   @id @default(cuid())
+  title     String
+  url       String?
+  thumbnail String?
+  magazine  Magazine @relation(fields: [magazineId], references: [id])
+  magazineId String
+  createdAt DateTime @default(now())
+}
+
+model Post {
+  id         String    @id @default(cuid())
+  title      String
+  body       String?
+  author     User      @relation(fields: [authorId], references: [id])
+  authorId   String
+  magazine   Magazine  @relation(fields: [magazineId], references: [id])
+  magazineId String
+  isPublic   Boolean   @default(true)
+  media      Media[]
+  comments   Comment[]
+  likes      Like[]
+  saves      Save[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  post      Post     @relation(fields: [postId], references: [id])
+  postId    String
+  type      String   // LINK, IMAGE, or VIDEO
+  url       String
+  metadata  String?  // Store as JSON string
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  post      Post     @relation(fields: [postId], references: [id])
+  postId    String
+  author    User     @relation(fields: [authorId], references: [id])
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  post      Post     @relation(fields: [postId], references: [id])
+  postId    String
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}
+
+model Save {
+  id        String   @id @default(cuid())
+  post      Post     @relation(fields: [postId], references: [id])
+  postId    String
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  magazine    Magazine @relation(fields: [magazineId], references: [id])
+  magazineId  String
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  createdAt   DateTime @default(now())
+
+  @@unique([magazineId, userId])
+}
